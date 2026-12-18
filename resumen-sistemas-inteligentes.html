@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistemas Inteligentes · Resumen y práctica</title>
+<style>
+:root{
+  --bg:#f7f6f3; --panel:#ffffff; --text:#1f2328; --muted:#5b636e; --line:#e3e1dc;
+  --accent:#2f5bd3; --accent-soft:#e8eefc; --ok:#1d7a46; --ok-soft:#e3f4ea; --bad:#b42318; --bad-soft:#fdecea;
+  --key:#7a4b00; --key-soft:#fff4dc;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#15171a; --panel:#1d2024; --text:#e7e9ec; --muted:#9aa3ad; --line:#2e3238;
+    --accent:#7d9cf0; --accent-soft:#232c42; --ok:#5ccf8d; --ok-soft:#183026; --bad:#f2837a; --bad-soft:#3a1f1d;
+    --key:#f3c46b; --key-soft:#3a2f16;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:28px 20px 20px}
+header .wrap{max-width:1100px;margin:0 auto}
+h1{margin:0 0 6px;font-size:1.7rem;line-height:1.25}
+header p{margin:0;color:var(--muted)}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text);padding:8px 14px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button:hover{filter:brightness(.97)}
+.score{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+.layout{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:240px 1fr;gap:28px;padding:24px 20px 80px}
+nav{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto}
+nav a{display:block;padding:6px 10px;border-radius:6px;color:var(--muted);text-decoration:none;font-size:.93rem}
+nav a:hover{background:var(--accent-soft);color:var(--text)}
+nav a .n{display:inline-block;width:1.6em;color:var(--accent);font-weight:600}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px 26px;margin-bottom:24px;scroll-margin-top:16px}
+section h2{margin:0 0 12px;font-size:1.35rem}
+section h3{font-size:1.05rem;margin:20px 0 6px}
+.resumen ul{padding-left:1.2em;margin:6px 0}
+.resumen li{margin:3px 0}
+.key{background:var(--key-soft);border-left:4px solid var(--key);padding:10px 14px;border-radius:6px;margin:14px 0}
+.key b:first-child{color:var(--key)}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft)}
+code{background:var(--accent-soft);padding:1px 6px;border-radius:4px;font-size:.92em}
+.quiz{margin-top:22px;border-top:1px dashed var(--line);padding-top:16px}
+.quiz>h3{margin-top:0;color:var(--accent)}
+.q{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.q .qt{font-weight:600;margin-bottom:8px}
+.q .qt .num{color:var(--muted);font-weight:500;margin-right:6px}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:transparent}
+.opt:hover:not(:disabled){background:var(--accent-soft)}
+.opt:disabled{cursor:default}
+.opt.ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok);font-weight:600}
+.opt.bad{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.exp{display:none;margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--accent-soft);font-size:.95rem}
+.exp.show{display:block}
+.exp b{color:var(--accent)}
+.src{color:var(--muted);font-size:.82rem;margin-top:-6px;margin-bottom:12px}
+#examen{display:none}
+#examen.on{display:block}
+.result{font-size:1.15rem;font-weight:600;padding:14px;border-radius:10px;background:var(--accent-soft);margin-top:14px}
+@media (max-width:820px){.layout{grid-template-columns:1fr}nav{position:static;max-height:none;display:flex;flex-wrap:wrap;gap:4px}nav a{border:1px solid var(--line)}}
+@media print{nav,.toolbar,.quiz,#examen{display:none!important}.layout{display:block}section{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Introducción a los Sistemas Inteligentes</h1>
+  <p>Resumen de la materia (UB) con preguntas de opción múltiple. Cada tema trae lo esencial explicado simple y un mini quiz con la explicación de la respuesta.</p>
+  <div class="toolbar">
+    <button class="primary" id="btnExam">Modo examen (20 preguntas al azar)</button>
+    <button id="btnReset">Reiniciar respuestas</button>
+    <span class="score" id="score"></span>
+  </div>
+</div></header>
+
+<div class="layout">
+  <nav id="nav"></nav>
+  <main>
+    <section id="examen">
+      <h2>Modo examen</h2>
+      <p class="src">20 preguntas mezcladas de todos los temas. Respondé todas y mirá el puntaje al final.</p>
+      <div id="examQs"></div>
+      <div id="examResult"></div>
+      <p><button id="btnExamAgain">Otro examen</button> <button id="btnExamClose">Volver al resumen</button></p>
+    </section>
+    <div id="content"></div>
+  </main>
+</div>
+
+<script>
+const T = [
+{
+ id:"conceptos", title:"IA, ML, DL y compañía",
+ src:"INTSISINT_ConceptosIAyML.pdf · ConceptosProgrIA · Parte 1",
+ html:`
+<p><b>Inteligencia Artificial (IA):</b> sistemas que intentan imitar cómo resolvemos problemas y tomamos decisiones los humanos (razonar, aprender, percibir). No es solo "modelos que aprenden": también entran las reglas expertas, la búsqueda, la robótica.</p>
+<p>Pensalo como muñecas rusas, una dentro de la otra:</p>
+<table>
+<tr><th>Concepto</th><th>En una línea</th></tr>
+<tr><td><b>IA</b></td><td>El campo general: máquinas que hacen tareas "inteligentes".</td></tr>
+<tr><td><b>Machine Learning (ML)</b></td><td>Parte de la IA que <b>aprende patrones de datos</b> en lugar de programar cada regla a mano.</td></tr>
+<tr><td><b>Deep Learning (DL)</b></td><td>Parte del ML que usa <b>redes neuronales con muchas capas</b>. Necesita muchísimos datos y cómputo. Brilla en imágenes, lenguaje y audio.</td></tr>
+<tr><td><b>Foundation model</b></td><td>Modelos grandes basados en <b>transformers</b> que procesan y generan secuencias (por ejemplo, palabras de una oración). Base de la IA generativa actual.</td></tr>
+</table>
+<h3>Disciplinas vecinas</h3>
+<ul>
+<li><b>Data Science:</b> estadística + programación + conocimiento del negocio para sacar valor de los datos en todo su ciclo (recolectar, limpiar, analizar, visualizar, comunicar). Usa ML como herramienta.</li>
+<li><b>Big Data:</b> datos tan grandes, rápidos y variados que las herramientas tradicionales no alcanzan. Las <b>3 V</b>: volumen, velocidad, variedad (5 V si sumás veracidad y valor). Es la infraestructura que hace posible el ML/DL a gran escala.</li>
+</ul>
+<h3>ML vs DL</h3>
+<ul>
+<li><b>Se parecen:</b> ambos son modelos matemáticos/estadísticos que reciben una entrada, la transforman y dan una salida.</li>
+<li><b>Se diferencian:</b> el ML usa datasets más chicos, modelos más simples y menos potencia, pero requiere <b>más intervención humana</b>. El DL necesita más datos y cómputo, pero aprende solo representaciones más complejas.</li>
+<li>Ejemplo de la clase: un <b>árbol de decisión</b> es una estructura básica (ML clásico); una <b>red neuronal</b> permite resolver cosas más complejas (DL).</li>
+</ul>
+<div class="key"><b>Para recordar:</b> IA ⊃ ML ⊃ DL. Todo DL es ML, todo ML es IA, pero no al revés.</div>`,
+ qs:[
+  {q:"¿Cuál es la relación correcta entre IA, ML y DL?",o:["DL contiene a ML, que contiene a IA","IA contiene a ML, que contiene a DL","Son tres áreas independientes","ML y DL son lo mismo, IA es distinta"],a:1,e:"Son como muñecas rusas: el Deep Learning es un tipo de Machine Learning, y el Machine Learning es una rama de la IA."},
+  {q:"¿Qué caracteriza al Machine Learning?",o:["Se programa cada regla a mano","Aprende patrones a partir de datos sin programar cada regla","Solo funciona con imágenes","No necesita datos"],a:1,e:"La idea central del ML es que el sistema descubre las reglas mirando ejemplos, en vez de que alguien las escriba una por una."},
+  {q:"¿Qué distingue al Deep Learning del ML clásico?",o:["Usa redes neuronales con muchas capas","No necesita cómputo","Siempre usa árboles de decisión","Funciona mejor con pocos datos"],a:0,e:"El 'deep' (profundo) viene de las muchas capas de la red neuronal. Por eso pide muchos datos y mucho poder de cómputo."},
+  {q:"Las '3 V' del Big Data son:",o:["Valor, veracidad, visión","Volumen, velocidad, variedad","Velocidad, validez, versión","Volumen, valor, vigencia"],a:1,e:"Volumen (mucho), velocidad (llega rápido) y variedad (formatos distintos). Veracidad y valor se suman para hablar de 5 V."},
+  {q:"Comparado con DL, el ML clásico en general…",o:["Requiere más potencia computacional","Usa datasets más grandes","Requiere mayor intervención humana","No usa matemática"],a:2,e:"En el ML clásico una persona suele elegir y preparar las características que mira el modelo; el DL aprende más de eso por sí solo, a cambio de más datos y cómputo."},
+  {q:"¿Qué disciplina abarca todo el ciclo del dato (recolección, limpieza, análisis, visualización y comunicación)?",o:["Big Data","Deep Learning","Data Science","Computer Vision"],a:2,e:"Data Science une estadística, programación y conocimiento del negocio. Usa ML como herramienta, pero también hace limpieza, tests y 'storytelling' de datos."}
+ ]
+},
+{
+ id:"historia", title:"Historia de la IA",
+ src:"INTSISINT_ConceptosIAyML.pdf",
+ html:`
+<table>
+<tr><th>Época</th><th>Hitos clave</th></tr>
+<tr><td><b>1950</b> · Principios</td><td>Alan Turing propone el <b>Test de Turing</b>. <b>1956: Conferencia de Dartmouth</b>, nacimiento oficial de la IA. <b>1957: Rosenblatt crea el Perceptrón</b>, la primera red neuronal simple.</td></tr>
+<tr><td><b>1960–70</b> · Avances y crisis</td><td><b>1966: ELIZA</b>, precursor de los chatbots. 1969: se ven los límites de las redes simples. Años 70: <b>sistemas expertos</b> (DENDRAL, MYCIN). Fines de los 70: <b>primer invierno de la IA</b>.</td></tr>
+<tr><td><b>1980</b> · Retropropagación</td><td><b>1986: retropropagación (backpropagation)</b>, permite entrenar redes neuronales en serio. 1987: <b>segundo invierno de la IA</b>.</td></tr>
+<tr><td><b>1990–2010</b> · Renacimiento</td><td><b>1997: Deep Blue le gana a Kasparov</b> (IA simbólica basada en búsqueda). Nuevos algoritmos y más cómputo.</td></tr>
+<tr><td><b>2020–2025</b> · IA generativa</td><td>Modelos fundacionales (GPT-3). <b>ChatGPT</b> populariza la IA generativa.</td></tr>
+</table>
+<div class="key"><b>Invierno de la IA:</b> período donde las expectativas no se cumplen, cae el interés y la inversión. Hubo dos: fines de los 70 y desde 1987.</div>`,
+ qs:[
+  {q:"¿Qué evento se considera el nacimiento oficial de la IA?",o:["El Test de Turing (1950)","La Conferencia de Dartmouth (1956)","Deep Blue vs. Kasparov (1997)","El lanzamiento de ChatGPT"],a:1,e:"En Dartmouth (1956) se acuñó el término y se fundó el campo. Turing planteó su test antes, pero el 'nacimiento oficial' es Dartmouth."},
+  {q:"¿Qué creó Frank Rosenblatt en 1957?",o:["ELIZA","El Perceptrón","MYCIN","La retropropagación"],a:1,e:"El Perceptrón fue la primera red neuronal simple: una 'neurona artificial' que aprende a separar dos clases."},
+  {q:"ELIZA (1966) es recordada como…",o:["Un sistema experto médico","Precursor de los chatbots","La primera red neuronal","Un programa de ajedrez"],a:1,e:"ELIZA simulaba una conversación con reglas simples de texto. Es el antepasado lejano de los chatbots actuales."},
+  {q:"¿Qué permitió en 1986 entrenar redes neuronales de manera eficaz?",o:["Los sistemas expertos","La retropropagación","El Test de Turing","Los transformers"],a:1,e:"La retropropagación calcula cuánto contribuyó cada conexión al error y la ajusta, capa por capa hacia atrás."},
+  {q:"Deep Blue, que venció a Kasparov en 1997, era un ejemplo de…",o:["IA generativa","Deep Learning","IA simbólica basada en búsqueda","Aprendizaje no supervisado"],a:2,e:"Deep Blue evaluaba enormes cantidades de jugadas posibles (búsqueda) con reglas programadas. No 'aprendía' como una red neuronal moderna."},
+  {q:"¿Qué es un 'invierno de la IA'?",o:["Un algoritmo de optimización","Un período de baja expectativa e inversión en IA","Una técnica de entrenamiento","Un tipo de red neuronal"],a:1,e:"Cuando las promesas no se cumplen, se corta la financiación y el interés baja. Hubo uno a fines de los 70 y otro desde 1987."}
+ ]
+},
+{
+ id:"tipos", title:"Tipos de IA",
+ src:"INTSISINT_ConceptosIAyML.pdf · ConceptosProgrIA",
+ html:`
+<table>
+<tr><th>Tipo</th><th>Qué es</th><th>¿Existe hoy?</th></tr>
+<tr><td><b>IA débil / estrecha (ANI)</b></td><td>Hace <b>una tarea específica</b> (Siri reconociendo voz, un auto autónomo). No puede salir de su especialidad.</td><td>Sí, es casi toda la IA actual.</td></tr>
+<tr><td><b>IA general (AGI)</b></td><td>Inteligencia similar a la humana: aprender, entender y rendir como una persona en cualquier tarea.</td><td>No, es teórica.</td></tr>
+<tr><td><b>Superinteligencia (ASI)</b></td><td>Supera a los humanos en procesamiento, memoria y decisiones.</td><td>No, es teórica.</td></tr>
+</table>
+<p>La <b>IA fuerte o robusta</b> es el nombre que agrupa a AGI y ASI.</p>
+<h3>Aplicaciones tradicionales</h3>
+<p>Reconocimiento de voz, atención al cliente, visión por computadora, recomendaciones y trading automatizado de acciones.</p>`,
+ qs:[
+  {q:"Siri reconociendo tu voz es un ejemplo de…",o:["IA general (AGI)","Superinteligencia (ASI)","IA débil o estrecha (ANI)","IA fuerte"],a:2,e:"Hace muy bien una tarea concreta, pero no puede hacer cualquier otra cosa. Eso es IA estrecha."},
+  {q:"¿Qué tipo de IA sería capaz de aprender y razonar como un humano en cualquier tarea?",o:["ANI","AGI","Sistema experto","Red convolucional"],a:1,e:"AGI = Artificial General Intelligence. Hoy es un concepto teórico."},
+  {q:"La 'IA fuerte' incluye…",o:["Solo la IA estrecha","La IA general y la superinteligencia","Los sistemas basados en reglas","Los chatbots actuales"],a:1,e:"IA fuerte o robusta es el paraguas para AGI (igual que un humano) y ASI (mejor que un humano)."},
+  {q:"¿Cuál es la forma de IA más común hoy?",o:["Superinteligencia","IA general","IA estrecha","IA fuerte"],a:2,e:"Prácticamente todo lo que usamos (incluso ChatGPT, según la clasificación de la materia) cae en IA estrecha: resuelve problemas concretos."}
+ ]
+},
+{
+ id:"reglas", title:"Sistemas basados en reglas vs. ML",
+ src:"INTSISINT_ConceptosIAyML.pdf · Parte 3",
+ html:`
+<table>
+<tr><th>Sistemas basados en reglas</th><th>Sistemas de Machine Learning</th></tr>
+<tr><td>Siguen <b>instrucciones y reglas lógicas predefinidas</b> por personas. Ej.: "un cuadrado tiene cuatro lados iguales".</td><td>Se <b>entrenan con ejemplos</b> para descubrir patrones. Ej.: "acá tenés muchas fotos de distintos gatos".</td></tr>
+</table>
+<ul>
+<li>Fueron de los <b>primeros enfoques</b> de la IA. Imitan decisiones humanas con reglas del tipo <code>SI … ENTONCES …</code> (IF-THEN).</li>
+<li>Ventajas: <b>sencillos, interpretables</b> (se entiende por qué deciden algo) y siguen vigentes.</li>
+<li><b>MYCIN</b> (años 70, escrito en Lisp): sistema experto que ayudaba a médicos a diagnosticar <b>infecciones bacterianas</b> y elegir tratamiento. PYCIN es una versión en Python.</li>
+<li><b>IFTTT</b> ("If This Then That"): app actual que conecta apps con automatizaciones llamadas <b>Applets</b>. Es un sistema de reglas moderno.</li>
+</ul>
+<div class="key"><b>Diferencia clave:</b> en reglas, la persona escribe el conocimiento; en ML, el sistema lo aprende de los datos.</div>`,
+ qs:[
+  {q:"¿Cuál es la diferencia principal entre un sistema basado en reglas y uno de ML?",o:["Las reglas las aprende el sistema en ambos casos","En reglas el conocimiento lo escribe una persona; en ML se aprende de ejemplos","ML no usa datos","Los sistemas de reglas son siempre redes neuronales"],a:1,e:"Un sistema de reglas hace lo que le programaron. Un sistema de ML deduce las reglas mirando muchos ejemplos."},
+  {q:"MYCIN fue un sistema experto para…",o:["Jugar al ajedrez","Diagnosticar infecciones bacterianas y sugerir tratamiento","Traducir idiomas","Reconocer imágenes"],a:1,e:"MYCIN asistía a médicos con reglas SI-ENTONCES sobre síntomas y bacterias. Es el ejemplo clásico de sistema experto."},
+  {q:"¿Qué estructura usan típicamente los sistemas basados en reglas?",o:["Capas convolucionales","SI … ENTONCES … (IF-THEN)","Matrices de transición","Cromosomas y mutación"],a:1,e:"Cada regla dice: si se cumple esta condición, entonces hacé o concluí esto."},
+  {q:"IFTTT es un ejemplo actual de…",o:["Red neuronal recurrente","Sistema basado en reglas","Algoritmo genético","Aprendizaje por refuerzo"],a:1,e:"Su nombre lo dice: If This Then That. Conecta apps mediante reglas (Applets)."},
+  {q:"Una ventaja de los sistemas basados en reglas es que son…",o:["Interpretables: se entiende por qué deciden","Capaces de aprender solos de millones de datos","Imposibles de auditar","Siempre más precisos que el ML"],a:0,e:"Como las reglas están escritas, se puede seguir el razonamiento paso a paso. Esa transparencia es su gran fuerte."}
+ ]
+},
+{
+ id:"ml", title:"Machine Learning: tipos de modelos y aprendizaje",
+ src:"INTSISINT_ConceptosIAyML.pdf · Parte 1",
+ html:`
+<h3>¿Qué es un modelo de ML?</h3>
+<p>Ejemplo del <b>detector de spam</b>: le das <b>datos históricos etiquetados</b> (correos marcados como válidos o spam), un <b>algoritmo</b> aprende patrones, y se entrena <b>iterativamente</b> (probar y ajustar). Después, ante un correo nuevo (entrada), el modelo dice "válido" o "spam" (salida).</p>
+<h3>Tres tipos de modelos según lo que predicen</h3>
+<table>
+<tr><th>Tipo</th><th>Qué hace</th><th>Ejemplos</th></tr>
+<tr><td><b>Clasificación</b></td><td>Asigna una <b>etiqueta o categoría</b>.</td><td>Fraude sí/no, emoción positiva/negativa/neutral, diagnóstico médico, reconocer objetos.</td></tr>
+<tr><td><b>Regresión</b></td><td>Predice un <b>número continuo</b> (precio, cantidad).</td><td>Precio de acciones, proyección de ventas, previsión médica.</td></tr>
+<tr><td><b>Agrupamiento (clustering)</b></td><td>Forma <b>grupos de datos parecidos</b> sin etiquetas previas.</td><td>Segmentar clientes, comunidades en redes sociales, productos que se compran juntos.</td></tr>
+</table>
+<h3>Métodos de aprendizaje</h3>
+<ul>
+<li><b>Supervisado:</b> aprende con ejemplos que ya tienen la respuesta. Como estudiar con ejercicios resueltos.</li>
+<li><b>Semisupervisado:</b> algunos ejemplos con respuesta y otros sin. Usa los resueltos para completar el resto.</li>
+<li><b>No supervisado:</b> sin respuestas; agrupa por similitud. Como ordenar piezas de rompecabezas mezcladas por color o forma.</li>
+<li><b>Por refuerzo:</b> aprende por prueba y error, con premios (puntos) cuando acierta. Como un videojuego.</li>
+</ul>
+<h3>MLOps</h3>
+<p>Ciclo para crear, desplegar, gestionar y monitorear modelos: <b>definir el caso de uso → identificar los datos → preparar los datos → entrenar el modelo → testearlo → desplegar y monitorear</b>.</p>
+<h3>Sobreajuste (overfitting)</h3>
+<p>El modelo se ajusta <b>demasiado</b> a los datos de entrenamiento: <b>memoriza</b> hasta el ruido en vez de aprender patrones. Le va bárbaro con lo que ya vio y mal con datos nuevos.</p>
+<div class="key"><b>Truco:</b> ¿la salida es una categoría? Clasificación. ¿Un número? Regresión. ¿No hay etiquetas y querés grupos? Clustering.</div>`,
+ qs:[
+  {q:"Predecir el precio de una casa según sus metros cuadrados es un problema de…",o:["Clasificación","Regresión","Clustering","Refuerzo"],a:1,e:"La salida es un número continuo (un precio), así que es regresión."},
+  {q:"Decidir si una transacción es fraudulenta o no es un problema de…",o:["Clasificación","Regresión","Clustering","Reducción de dimensiones"],a:0,e:"La salida es una categoría (fraude / no fraude). Eso es clasificación."},
+  {q:"Segmentar clientes en grupos con gustos parecidos, sin etiquetas previas, es…",o:["Regresión","Clasificación supervisada","Clustering (agrupamiento)","Aprendizaje por refuerzo"],a:2,e:"No sabemos de antemano los grupos; el modelo los descubre por similitud. Eso es clustering, un método no supervisado."},
+  {q:"Un sistema que aprende jugando, recibiendo puntos cuando acierta, usa aprendizaje…",o:["Supervisado","No supervisado","Por refuerzo","Semisupervisado"],a:2,e:"Prueba y error con recompensas: eso es aprendizaje por refuerzo."},
+  {q:"Aprender con algunos ejemplos etiquetados y muchos sin etiquetar es aprendizaje…",o:["Supervisado","Semisupervisado","No supervisado","Por refuerzo"],a:1,e:"Mezcla de los dos mundos: usa lo poco etiquetado para inferir el resto."},
+  {q:"¿Qué es el overfitting?",o:["Que el modelo es demasiado simple","Que el modelo memoriza los datos de entrenamiento y falla con datos nuevos","Que faltan datos de entrenamiento","Que el modelo tarda mucho en entrenarse"],a:1,e:"El modelo 'se aprende de memoria' el entrenamiento, incluido el ruido, y no generaliza."},
+  {q:"En el ejemplo del detector de spam, ¿qué datos se usan para entrenar?",o:["Correos nuevos sin clasificar","Correos históricos ya etiquetados como válidos o spam","Solo el asunto de los correos","Imágenes de los remitentes"],a:1,e:"Es aprendizaje supervisado: el modelo necesita ejemplos con la respuesta correcta para aprender."},
+  {q:"¿Cuál es el primer paso del ciclo de MLOps?",o:["Entrenar el modelo","Desplegar y monitorear","Definir el caso de uso","Testear el modelo"],a:2,e:"Antes de tocar datos o modelos hay que saber qué problema se quiere resolver."}
+ ]
+},
+{
+ id:"algoritmos", title:"Algoritmos de ML",
+ src:"INTSISINT_ConceptosIAyML.pdf · Parte 3",
+ html:`
+<h3>Supervisados</h3>
+<table>
+<tr><th>Algoritmo</th><th>Para qué</th><th>A favor</th><th>En contra</th><th>Ejemplo</th></tr>
+<tr><td><b>Regresión lineal</b></td><td>Predecir un valor continuo con una recta.</td><td>Fácil y rápida.</td><td>No sirve si la relación no es lineal; sensible a outliers.</td><td>Precio de un auto según su antigüedad.</td></tr>
+<tr><td><b>Regresión logística</b></td><td>Clasificación binaria (sí/no). Da una probabilidad entre 0 y 1.</td><td>Sencilla, da confianza en la predicción.</td><td>No sirve para relaciones no lineales ni problemas complejos.</td><td>¿El cliente compra o no?</td></tr>
+<tr><td><b>SVM</b> (máquina de vectores de soporte)</td><td>Clasificar en varias categorías.</td><td>Buena con datasets chicos y datos no lineales.</td><td>Lenta y costosa con datasets grandes.</td><td>Clasificar imágenes.</td></tr>
+<tr><td><b>K-NN</b> (k vecinos más cercanos)</td><td>Clasificar según los vecinos más cercanos.</td><td>Simple, sin entrenamiento previo (guarda los datos y compara).</td><td>Costoso: mide distancias a todos los puntos; elegir mal K.</td><td>Recomendar productos, reconocer dígitos.</td></tr>
+<tr><td><b>Árbol de decisión</b></td><td>Predecir siguiendo reglas de decisión en forma de árbol.</td><td>Fácil de interpretar, transparente.</td><td>Costoso; tiende al overfitting.</td><td>Aprobar un préstamo.</td></tr>
+</table>
+<h3>No supervisados</h3>
+<table>
+<tr><th>Algoritmo</th><th>Para qué</th><th>A favor</th><th>En contra</th><th>Ejemplo</th></tr>
+<tr><td><b>K-Means</b></td><td>Agrupar datos en K clusters por cercanía.</td><td>Simple, escalable, descubre patrones ocultos.</td><td>Hay que saber K; sensible a outliers.</td><td>Segmentar clientes.</td></tr>
+<tr><td><b>PCA</b> (análisis de componentes principales)</td><td>Reducir muchas variables correlacionadas a pocas.</td><td>Menos variables = menos procesamiento; facilita visualizar.</td><td>Pierde interpretabilidad, puede descartar info útil.</td><td>Predicción de cáncer de mama.</td></tr>
+</table>
+<p><b>scikit-learn:</b> biblioteca de ML <b>gratuita y de código abierto para Python</b> que trae implementados todos estos algoritmos.</p>
+<div class="key"><b>Ojo con la trampa:</b> la "regresión logística" a pesar del nombre se usa para <b>clasificar</b> (sí/no), no para predecir un número.</div>`,
+ qs:[
+  {q:"A pesar de su nombre, la regresión logística se usa para…",o:["Predecir precios","Clasificación binaria (sí/no)","Agrupar clientes","Reducir dimensiones"],a:1,e:"Devuelve una probabilidad entre 0 y 1 que se convierte en una clase: sí o no."},
+  {q:"¿Qué algoritmo clasifica un punto mirando a los K puntos más cercanos?",o:["K-Means","K-NN","PCA","SVM"],a:1,e:"K-NN (k vecinos más cercanos): 'decime con quién andás y te diré quién sos'. No confundir con K-Means, que agrupa."},
+  {q:"¿Cuál es una desventaja típica de los árboles de decisión?",o:["Son imposibles de interpretar","Tienden al sobreajuste (overfitting)","Solo sirven para imágenes","No necesitan datos"],a:1,e:"Un árbol muy profundo puede terminar memorizando los datos de entrenamiento."},
+  {q:"K-Means es un algoritmo…",o:["Supervisado de clasificación","No supervisado de agrupamiento","De regresión lineal","De refuerzo"],a:1,e:"Agrupa datos sin etiquetas en K grupos. Su punto débil: tenés que decidir K de antemano."},
+  {q:"¿Para qué sirve PCA?",o:["Para clasificar imágenes","Para reducir la cantidad de variables","Para generar texto","Para agrupar clientes"],a:1,e:"Comprime muchas variables correlacionadas en pocas. A cambio, se pierde algo de interpretabilidad."},
+  {q:"¿Qué algoritmo es bueno con datasets chicos y datos no lineales, pero lento con datasets grandes?",o:["Regresión lineal","SVM","K-Means","Regresión logística"],a:1,e:"Las máquinas de vectores de soporte separan bien clases complejas, pero su costo crece mucho con el tamaño de los datos."},
+  {q:"Una desventaja de la regresión lineal es que…",o:["Es difícil de implementar","Es sensible a outliers y no sirve para relaciones no lineales","Necesita redes neuronales","Solo clasifica"],a:1,e:"Ajusta una recta: si los datos no siguen una recta o hay valores extremos, se equivoca."},
+  {q:"scikit-learn es…",o:["Un modelo de lenguaje","Una biblioteca de ML gratuita y open source para Python","Un sistema experto médico","Una red neuronal convolucional"],a:1,e:"Es la librería de referencia para ML clásico en Python."}
+ ]
+},
+{
+ id:"redes", title:"Redes neuronales y visión por computadora",
+ src:"Parte 2",
+ html:`
+<table>
+<tr><th>Tipo de red</th><th>Se usa para</th><th>Ejemplos</th></tr>
+<tr><td><b>Recurrente (RNR / RNN)</b></td><td><b>Secuencias</b>: lenguaje natural y reconocimiento de voz. Tiene "memoria" de lo que vino antes.</td><td>Transcripción de audios de WhatsApp, Shazam.</td></tr>
+<tr><td><b>Convolucional (RNC / CNN)</b></td><td><b>Imágenes</b>: clasificación y visión por computadora (antes se hacía con métodos manuales lentos).</td><td>Reconocer dígitos escritos a mano, reconocer objetos en fotos.</td></tr>
+</table>
+<p><b>Computer Vision:</b> obtener información útil de imágenes, videos y otros elementos visuales para recomendar o actuar (por ejemplo, detectar defectos).</p>
+<div class="key"><b>Regla rápida:</b> voz y texto (secuencias) → recurrente. Imágenes → convolucional.</div>`,
+ qs:[
+  {q:"¿Qué tipo de red se usa típicamente para reconocimiento de voz?",o:["Convolucional","Recurrente","Árbol de decisión","K-Means"],a:1,e:"La voz es una secuencia en el tiempo; las redes recurrentes 'recuerdan' lo anterior para interpretar lo que sigue."},
+  {q:"Reconocer dígitos escritos a mano es un caso típico de red…",o:["Recurrente","Convolucional","Bayesiana","Semántica"],a:1,e:"Las convolucionales están pensadas para imágenes: detectan bordes, formas y luego figuras completas."},
+  {q:"Shazam identificando una canción es un ejemplo dado en clase de red…",o:["Convolucional","Recurrente","Multiagente","Basada en reglas"],a:1,e:"Procesa audio, que es una secuencia. Por eso aparece en clase junto a la transcripción de audios de WhatsApp."},
+  {q:"¿Qué busca la Computer Vision?",o:["Generar música","Obtener información útil de imágenes y videos","Traducir texto","Ordenar datos en tablas"],a:1,e:"Ver e interpretar lo visual para tomar decisiones, por ejemplo detectar un defecto en una línea de producción."}
+ ]
+},
+{
+ id:"genai", title:"IA generativa, LLMs y prompts",
+ src:"INTSISINT_ConceptosIAyML.pdf · Partes 1 y 2",
+ html:`
+<h3>IA generativa y LLMs</h3>
+<ul>
+<li><b>IA generativa:</b> crea contenido original (texto, código, música, imágenes, video, datos simulados) a partir de un <b>prompt</b>.</li>
+<li><b>LLM (Large Language Model):</b> modelo entrenado con <b>enormes cantidades de texto no etiquetado</b> para predecir palabras; puede escribir, resumir, traducir. Ej.: ChatGPT.</li>
+<li><b>GPT</b> = <b>G</b>enerative (genera contenido) · <b>P</b>re-trained (ya viene entrenado) · <b>T</b>ransformer (la arquitectura de su red).</li>
+<li><b>Tokens:</b> los LLM parten el texto en pedacitos (tokens) para procesarlo.</li>
+<li><b>Alucinaciones:</b> pueden "inventar" respuestas que suenan bien pero son falsas.</li>
+<li><b>NLP</b> (procesamiento de lenguaje natural): que las computadoras entiendan texto y voz como humanos (traducción, comandos de voz, generar texto).</li>
+</ul>
+<h3>Sesgo</h3>
+<ul>
+<li><b>Sesgo cognitivo:</b> errores sistemáticos de pensamiento y percepción que influyen en nuestras decisiones.</li>
+<li><b>Sesgo (en datos/IA):</b> prejuicio o favoritismo hacia cosas, personas o grupos que afecta cómo se recopilan e interpretan los datos. Si los datos tienen sesgo, el modelo lo copia (ej.: generadores de imágenes con estereotipos).</li>
+</ul>
+<h3>Formas de mejorar las respuestas</h3>
+<table>
+<tr><th>Técnica</th><th>Qué cambia</th><th>Idea</th></tr>
+<tr><td><b>Prompt engineering</b></td><td>Solo el prompt. <b>El modelo no cambia.</b></td><td>Diseñar bien las instrucciones (contexto, ejemplo, error concreto) y ajustarlas por prueba y error.</td></tr>
+<tr><td><b>Chain of Thought (CoT)</b></td><td>Solo el prompt.</td><td>Pedirle al modelo que razone <b>paso a paso</b> antes de responder.</td></tr>
+<tr><td><b>Prompt tuning</b></td><td>Se agregan <b>soft prompts</b> con ejemplos etiquetados. La estructura interna no cambia.</td><td>Ej.: reseñas marcadas como positivas/negativas para mejorar la clasificación de opiniones.</td></tr>
+<tr><td><b>Fine tuning (ajuste fino)</b></td><td><b>Se modifica el modelo</b> re-entrenándolo con datos específicos.</td><td>Ej.: entrenarlo con textos técnicos para que sea más preciso en ese tema.</td></tr>
+</table>
+<div class="key"><b>Diferencia clave:</b> prompt engineering y prompt tuning no tocan el modelo; el fine tuning sí lo cambia.</div>`,
+ qs:[
+  {q:"¿Qué significa la 'T' de GPT?",o:["Training","Transformer","Token","Text"],a:1,e:"Generative Pre-trained Transformer. El transformer es la arquitectura de red neuronal que usa."},
+  {q:"¿Qué significa 'Pre-trained' en GPT?",o:["Que se entrena cada vez que le escribís","Que ya viene entrenado","Que no necesita datos","Que solo procesa imágenes"],a:1,e:"Se entrenó antes con muchísimo texto; vos lo usás ya listo."},
+  {q:"Con prompt engineering, ¿qué pasa con el modelo?",o:["Se re-entrena","No cambia; solo cambian las instrucciones","Se borra","Se agregan capas nuevas"],a:1,e:"El modelo es el mismo; distintas formas de preguntar dan distintas respuestas."},
+  {q:"¿Qué técnica sí modifica el modelo?",o:["Prompt engineering","Chain of Thought","Fine tuning","Cambiar el idioma del prompt"],a:2,e:"El ajuste fino re-entrena el modelo con datos específicos, cambiándolo para ese dominio."},
+  {q:"Chain of Thought consiste en…",o:["Encadenar varios modelos","Pedir al modelo que razone en pasos intermedios antes de responder","Entrenar con cadenas de Markov","Dividir el texto en tokens"],a:1,e:"'Pensá paso a paso': mejora las respuestas en problemas que requieren razonamiento."},
+  {q:"Una 'alucinación' de un LLM es…",o:["Un error de conexión","Una respuesta inventada que suena convincente pero es falsa","Un tipo de token","Una imagen generada"],a:1,e:"El modelo predice texto probable, no verifica hechos; a veces inventa con total seguridad."},
+  {q:"Los LLMs se entrenan principalmente con…",o:["Pocos ejemplos etiquetados","Enormes cantidades de texto no etiquetado","Imágenes de dígitos","Reglas IF-THEN"],a:1,e:"Aprenden prediciendo la siguiente palabra en montañas de texto, sin que nadie etiquete las respuestas."},
+  {q:"Si un modelo de imágenes siempre dibuja a los médicos como hombres, es un problema de…",o:["Overfitting","Sesgo","Alucinación","Latencia"],a:1,e:"Refleja un prejuicio presente en los datos con que se entrenó. Eso es sesgo."},
+  {q:"El prompt tuning usa…",o:["Soft prompts con ejemplos etiquetados, sin cambiar la estructura del modelo","Un re-entrenamiento completo","Algoritmos genéticos","Solo preguntas abiertas"],a:0,e:"Agrega ejemplos con respuestas conocidas para guiar al modelo, sin tocar su estructura interna."}
+ ]
+},
+{
+ id:"conocimiento", title:"Representación del conocimiento",
+ src:"Parte 4",
+ html:`
+<h3>Dato, creencia y conocimiento cierto</h3>
+<table>
+<tr><th>Concepto</th><th>Definición</th><th>Ejemplo</th></tr>
+<tr><td><b>Dato</b></td><td>Información aislada, sin significado por sí sola.</td><td>"43"</td></tr>
+<tr><td><b>Creencia</b></td><td>Aceptar algo como verdadero sin pruebas científicas.</td><td>"Pasar debajo de una escalera trae mala suerte."</td></tr>
+<tr><td><b>Conocimiento cierto</b></td><td>Lo que corresponde con la realidad objetiva.</td><td>"Los seres humanos somos mortales."</td></tr>
+</table>
+<h3>Lógica de primer orden (FOL)</h3>
+<p>Un <b>predicado</b> expresa una propiedad o relación entre objetos y se evalúa como <b>verdadero o falso</b>. Símbolos:</p>
+<table>
+<tr><th>¬</th><th>∧</th><th>∨</th><th>→</th><th>↔</th><th>∀</th><th>∃</th></tr>
+<tr><td>no</td><td>y</td><td>o</td><td>implica (si… entonces)</td><td>si y solo si</td><td>para todo</td><td>existe</td></tr>
+</table>
+<h3>Lematizar</h3>
+<p>Una <b>forma</b> es cada variante de una palabra en un texto; el <b>lema</b> es la palabra base que buscarías en el diccionario. "corría", "corremos", "corrió" → lema <b>correr</b>.</p>
+<h3>Redes semánticas (Quillian, 1969)</h3>
+<p>Modelan cómo los humanos guardamos y organizamos el conocimiento: <b>conceptos como nodos unidos por relaciones</b> ("un canario <i>es un</i> pájaro", "un pájaro <i>tiene</i> alas"). Herramienta para graficarlas: <b>Gephi</b>.</p>
+<h3>Marcos (Minsky, 1974)</h3>
+<p>No pensamos solo con reglas lógicas, sino con <b>marcos</b>: estructuras que representan <b>situaciones u objetos estereotipados</b> (ej.: el marco "restaurante" ya trae mozo, menú, cuenta).</p>
+<h3>NLP</h3>
+<p>Analiza el <b>significado, la intención y el contexto</b> de lo que una persona dice o escribe.</p>`,
+ qs:[
+  {q:"\"43\", sin más contexto, es un ejemplo de…",o:["Conocimiento cierto","Creencia","Dato","Predicado"],a:2,e:"Es un hecho aislado que por sí solo no significa nada."},
+  {q:"\"Pasar debajo de una escalera trae mala suerte\" es…",o:["Un dato","Una creencia","Conocimiento cierto","Un lema"],a:1,e:"Se acepta como verdadera sin pruebas científicas."},
+  {q:"En lógica de primer orden, ¿qué significa ∀?",o:["Existe","Para todo","No","Implica"],a:1,e:"∀ es el cuantificador universal: 'para todo x…'. ∃ es 'existe al menos un x…'."},
+  {q:"¿Qué símbolo representa la implicación (si… entonces)?",o:["∧","∨","→","¬"],a:2,e:"A → B se lee 'si A, entonces B'."},
+  {q:"El lema de \"corrieron\" es…",o:["corre","correr","corrido","corrieron"],a:1,e:"El lema es la forma base que buscarías en el diccionario: el infinitivo 'correr'."},
+  {q:"¿Quién propuso las redes semánticas (1969)?",o:["Minsky","Quillian","Turing","Rosenblatt"],a:1,e:"Quillian las propuso para modelar cómo organizamos conceptos y sus relaciones."},
+  {q:"Los 'marcos' de Minsky representan…",o:["Situaciones u objetos estereotipados","Probabilidades condicionales","Cadenas de estados","Capas de una red neuronal"],a:0,e:"Un marco es una plantilla de una situación típica (un restaurante, una oficina) con sus elementos esperables."},
+  {q:"Un predicado en FOL se evalúa como…",o:["Un número entre 0 y 1","Verdadero o falso","Una categoría","Un vector"],a:1,e:"En lógica clásica todo predicado es verdadero o falso. Los grados intermedios son de la lógica difusa."}
+ ]
+},
+{
+ id:"incertidumbre", title:"Razonamiento con incertidumbre",
+ src:"Parte 5",
+ html:`
+<h3>Lógica clásica vs. probabilidad</h3>
+<ul>
+<li><b>Lógica clásica:</b> verdadero o falso, 1 o 0.</li>
+<li><b>Razonamiento probabilístico:</b> usa un <b>grado de creencia continuo</b>. Ej.: un robot asigna 85% de certeza a que hay un obstáculo y no es ruido del sensor: <code>P(Obstáculo|Sensor) = 85%</code>.</li>
+</ul>
+<h3>Teorema de Bayes</h3>
+<p>Ajusta la probabilidad de una <b>hipótesis H</b> cuando aparece una <b>evidencia E</b>:</p>
+<p style="text-align:center;font-size:1.1rem"><code>P(H|E) = P(E|H) · P(H) / P(E)</code></p>
+<p>Ej.: si un correo contiene "Premio", la probabilidad de que sea spam sube de 10% a 95%.</p>
+<table>
+<tr><th>Inferencia</th><th>Dirección</th><th>Ejemplo</th></tr>
+<tr><td><b>Causal</b></td><td>De la <b>causa</b> al <b>efecto</b>.</td><td>Hay tormenta → 80% de tráfico lento.</td></tr>
+<tr><td><b>Diagnóstica</b></td><td>Del <b>síntoma</b> a la <b>causa oculta</b>.</td><td>El auto no arranca → 90% batería agotada.</td></tr>
+</table>
+<h3>Lógica difusa</h3>
+<ul>
+<li>Permite <b>grados de verdad parciales</b> entre 0 y 1. Ej.: 28 °C es 0,7 "calor" y 0,3 "templado".</li>
+<li>Usa reglas en lenguaje natural: <code>SI Temperatura ES Alta ENTONCES Ventilador ES Rápido</code>.</li>
+</ul>
+<div class="key"><b>No confundir:</b> la probabilidad mide <b>qué tan seguro</b> estoy de algo; la lógica difusa mide <b>en qué grado</b> algo cumple una propiedad.</div>
+<h3>Práctica: JEV</h3>
+<p>Modelo presentado en clase (TypeSafe AI). No es conversacional como un LLM: trabaja con 3 formatos base:</p>
+<ul>
+<li><b>Choice:</b> elige una opción de un conjunto y da probabilidades para cada una.</li>
+<li><b>Score:</b> ubica el estado en una escala ordenada.</li>
+<li><b>Noul:</b> pregunta sí/no, devuelve una probabilidad entre 0 y 1.</li>
+</ul>`,
+ qs:[
+  {q:"En el teorema de Bayes, P(H|E) significa…",o:["Probabilidad de la evidencia","Probabilidad de la hipótesis dado que se observó la evidencia","Probabilidad de que H y E sean falsas","Probabilidad de la evidencia sin hipótesis"],a:1,e:"Se lee 'probabilidad de H dado E': cuánto creo en la hipótesis después de ver la evidencia."},
+  {q:"\"El auto no arranca → 90% de que sea la batería\" es inferencia…",o:["Causal","Diagnóstica","Difusa","Deductiva clásica"],a:1,e:"Va del síntoma observado a la causa oculta. Eso es diagnóstico."},
+  {q:"\"Hay tormenta → 80% de tráfico lento\" es inferencia…",o:["Causal","Diagnóstica","Lematizada","Semántica"],a:0,e:"Parte de una causa conocida (tormenta) y predice el efecto (tráfico)."},
+  {q:"\"28 °C pertenece 0,7 a calor y 0,3 a templado\" es un ejemplo de…",o:["Teorema de Bayes","Lógica difusa","Lógica de primer orden","Cadena de Markov"],a:1,e:"Algo puede ser 'un poco' de cada categoría: grados de verdad entre 0 y 1."},
+  {q:"¿En qué se diferencia el razonamiento probabilístico de la lógica clásica?",o:["Usa solo 1 o 0","Usa un grado de creencia continuo","No usa matemática","Solo sirve para imágenes"],a:1,e:"La lógica clásica dice verdadero/falso; la probabilidad dice 'estoy 85% seguro'."},
+  {q:"En el formato base Noul de JEV, el modelo…",o:["Elige entre varias opciones","Ubica el estado en una escala","Responde sí/no con una probabilidad entre 0 y 1","Genera texto libre"],a:2,e:"Noul es para preguntas de sí o no. Choice elige entre opciones y Score ubica en una escala."},
+  {q:"Una regla del tipo \"SI Temperatura ES Alta ENTONCES Ventilador ES Rápido\" es típica de…",o:["Lógica difusa","Redes convolucionales","K-Means","Algoritmos genéticos"],a:0,e:"La lógica difusa usa reglas en lenguaje natural con términos vagos como 'alta' o 'rápido'."}
+ ]
+},
+{
+ id:"geneticos", title:"Algoritmos genéticos",
+ src:"1. Algoritmos geneticos.pptx",
+ html:`
+<p>Son <b>algoritmos de optimización</b>: buscan la <b>mejor solución</b> entre muchas posibles imitando la <b>evolución biológica</b>. Cada solución es un "individuo" y el conjunto es la "población".</p>
+<p><b>Analogía:</b> como en la naturaleza, los individuos mejor adaptados (los que mejor cumplen la <b>función objetivo</b>) sobreviven y pasan sus "genes" a la siguiente generación.</p>
+<h3>Pasos del algoritmo</h3>
+<ol>
+<li>Definir cómo se representa una solución.</li>
+<li>Aplicar la <b>función objetivo</b> a cada individuo (qué tan buena es).</li>
+<li>Ordenar por resultado.</li>
+<li><b>Seleccionar</b> a los mejores.</li>
+<li><b>Cruzar</b> (combinar) los seleccionados para crear hijos.</li>
+<li><b>Mutar</b> a los descendientes (cambios chiquitos al azar).</li>
+<li><b>Insertar</b> los nuevos en la población.</li>
+<li>Si se cumple el objetivo, terminar; si no, volver a evaluar.</li>
+</ol>
+<p><b>Ejemplo de clase:</b> organizar micros para llevar 20 colegios al aeropuerto recorriendo la menor distancia y con la menor cantidad de asientos vacíos.</p>
+<div class="key"><b>Palabras clave:</b> población, función objetivo, selección, cruce, mutación, generación.</div>`,
+ qs:[
+  {q:"Los algoritmos genéticos son principalmente algoritmos de…",o:["Clasificación de imágenes","Optimización","Procesamiento de lenguaje","Lógica difusa"],a:1,e:"Buscan la mejor solución posible entre muchas, como en el ejemplo de las rutas de micros."},
+  {q:"¿En qué se inspiran los algoritmos genéticos?",o:["En el cerebro humano","En la evolución biológica","En los sistemas expertos","En las cadenas de Markov"],a:1,e:"Selección de los más aptos, cruce y mutación: igual que la evolución natural."},
+  {q:"¿Qué mide la función objetivo?",o:["La velocidad del procesador","Qué tan buena es cada solución","La cantidad de individuos","El número de mutaciones"],a:1,e:"Es el 'puntaje' de cada individuo. Los que mejor puntúan se eligen para reproducirse."},
+  {q:"¿Qué paso combina dos soluciones para crear nuevas?",o:["Mutación","Cruce","Selección","Inserción"],a:1,e:"El cruce mezcla partes de dos 'padres' para generar 'hijos'. La mutación, en cambio, altera un hijo al azar."},
+  {q:"¿Para qué sirve la mutación?",o:["Para eliminar a los peores","Para introducir pequeños cambios al azar y explorar nuevas soluciones","Para ordenar la población","Para terminar el algoritmo"],a:1,e:"Aporta variedad: evita que todos los individuos terminen siendo iguales y se estanque la búsqueda."}
+ ]
+},
+{
+ id:"markov", title:"Cadenas de Markov y sistemas multiagente",
+ src:"UB-Intr Sist Inte-Markov y Multiagente.pptx",
+ html:`
+<h3>Cadenas de Markov</h3>
+<ul>
+<li><b>Transición probabilística:</b> secuencia de eventos donde la probabilidad del siguiente depende <b>solo del estado actual</b> (no del historial). "No tiene memoria".</li>
+<li><b>Matriz de estados (de transición):</b> tabla con la probabilidad de pasar de cada estado a cada otro. <b>Cada fila suma 1</b> (100%).</li>
+<li><b>Proceso de decisión:</b> predecir resultados futuros basándose <b>únicamente en el estado presente</b>.</li>
+</ul>
+<p>Ejemplo con 2 estados (Sol / Lluvia):</p>
+<table style="max-width:380px">
+<tr><th>Desde \\ Hacia</th><th>Sol</th><th>Lluvia</th></tr>
+<tr><td><b>Sol</b></td><td>0,8</td><td>0,2</td></tr>
+<tr><td><b>Lluvia</b></td><td>0,4</td><td>0,6</td></tr>
+</table>
+<p>Si hoy hay sol, mañana hay 80% de sol y 20% de lluvia. Ayer no importa.</p>
+<h3>Sistemas multiagente</h3>
+<p>Red de <b>varias entidades autónomas</b> (agentes) que interactúan en un entorno compartido para resolver problemas complejos. Ej.: robots de un almacén, autos autónomos en una intersección, dos drones negociando quién pasa primero.</p>
+<table>
+<tr><th>Concepto</th><th>Qué es</th></tr>
+<tr><td><b>Cooperación</b></td><td>Trabajar juntos por un objetivo común.</td></tr>
+<tr><td><b>Competencia</b></td><td>Disputar recursos limitados o metas opuestas.</td></tr>
+<tr><td><b>Acuerdos</b></td><td>Protocolos e intercambio de mensajes para evitar conflictos y optimizar.</td></tr>
+<tr><td><b>Estrategia</b></td><td>Cada agente busca su objetivo respetando las reglas de convivencia del grupo.</td></tr>
+</table>`,
+ qs:[
+  {q:"En una cadena de Markov, la probabilidad del próximo estado depende de…",o:["Todo el historial","Solo del estado actual","Del primer estado","De ningún estado"],a:1,e:"Es la 'propiedad de Markov': el futuro solo depende del presente, no de cómo se llegó hasta acá."},
+  {q:"En una matriz de transición, cada fila debe sumar…",o:["0","0,5","1","La cantidad de estados"],a:2,e:"Desde un estado siempre se va a algún estado (incluso quedarse), así que las probabilidades de cada fila suman 1."},
+  {q:"Si P(Sol→Sol) = 0,8, ¿cuánto es P(Sol→Lluvia) en una cadena de 2 estados?",o:["0,8","0,2","0,4","1"],a:1,e:"La fila tiene que sumar 1: 1 − 0,8 = 0,2."},
+  {q:"Dos drones negociando quién pasa primero es un ejemplo de…",o:["Algoritmo genético","Sistema multiagente","Red convolucional","Lógica difusa"],a:1,e:"Varios agentes autónomos interactuando en un entorno compartido."},
+  {q:"En un sistema multiagente, disputar recursos limitados se llama…",o:["Cooperación","Competencia","Acuerdo","Estrategia"],a:1,e:"Competencia: metas opuestas o recursos que no alcanzan para todos."},
+  {q:"Los protocolos e intercambio de mensajes para evitar conflictos son…",o:["Acuerdos","Competencia","Mutaciones","Transiciones"],a:0,e:"Los acuerdos permiten coordinarse, por ejemplo para no chocar en una intersección."}
+ ]
+},
+{
+ id:"tiemporeal", title:"Sistemas de tiempo real",
+ src:"INTSISINT_ConceptosProgrIA.pptx",
+ html:`
+<p>Un <b>sistema de tiempo real</b> debe responder a estímulos externos <b>dentro de un plazo finito y específico</b>. La respuesta correcta depende del resultado <b>y del momento</b> en que llega.</p>
+<div class="key"><b>Frase clave:</b> responder tarde es tan malo como responder mal.</div>
+<h3>Características</h3>
+<ul>
+<li><b>Tiempo:</b> las tareas deben terminar antes de su plazo.</li>
+<li><b>Confiabilidad:</b> predecibilidad, tolerancia a fallos, seguridad.</li>
+<li><b>Ambiente:</b> fuerte interacción con un entorno que cambia; el software es naturalmente <b>concurrente</b>.</li>
+</ul>
+<h3>Restricciones</h3>
+<ul>
+<li><b>De tiempo:</b> cómputo, período, plazos.</li>
+<li><b>De predecibilidad.</b></li>
+<li><b>De recursos:</b> además del procesador, E/S, redes, archivos, bases de datos.</li>
+<li><b>De precedencia:</b> una tarea necesita el resultado de otra antes de arrancar.</li>
+<li><b>De confiabilidad y desempeño.</b></li>
+</ul>
+<p><b>Ejemplos:</b> airbags y autos, control de tráfico aéreo, semáforos, ascensores, plantas industriales, centrales nucleares, marcapasos y equipos médicos, robots, satélites, GPS.</p>`,
+ qs:[
+  {q:"¿Qué define a un sistema de tiempo real?",o:["Que es muy rápido","Que debe responder correctamente dentro de un plazo específico","Que usa redes neuronales","Que funciona en la nube"],a:1,e:"No se trata de ser rápido en general, sino de cumplir siempre el plazo. Una respuesta tardía es una falla."},
+  {q:"Según la materia, en tiempo real responder tarde es…",o:["Aceptable si el resultado es correcto","Tan malo como dar una mala respuesta","Mejor que no responder","Irrelevante"],a:1,e:"Un airbag que se infla un segundo tarde es igual de inútil que uno que no se infla."},
+  {q:"Que una tarea necesite el resultado de otra antes de arrancar es una restricción de…",o:["Recursos","Precedencia","Predecibilidad","Tiempo"],a:1,e:"Precedencia = orden obligatorio entre tareas."},
+  {q:"¿Cuál de estos es un sistema de tiempo real?",o:["Un procesador de texto","El control de tráfico aéreo","Una hoja de cálculo","Un reproductor de música offline"],a:1,e:"El control aéreo tiene que reaccionar en plazos estrictos; un retraso puede ser grave."}
+ ]
+},
+{
+ id:"etica", title:"Ética, fiabilidad e impacto",
+ src:"Partes 1 y 3 · ConceptosProgrIA",
+ html:`
+<ul>
+<li><b>Argentina</b> publicó en <b>2023</b> sus <b>Recomendaciones para una IA fiable</b>, con su normativa.</li>
+<li>Para <b>2026</b> se abre el debate sobre si la IA podría representar un riesgo para la humanidad (artículo con seis expertos analizando los riesgos).</li>
+<li>Riesgos que aparecen a lo largo de la materia: <b>sesgo</b> en los datos, <b>alucinaciones</b>, amenazas en los <b>system prompts</b> filtrados, y la colaboración gratuita de los usuarios entrenando IA (ej.: los CAPTCHA de Google).</li>
+<li><b>Adopción empresarial (2025):</b> la mayoría de las empresas ya integra IA en sus procesos y prioriza capacitar a su gente; se espera que la IA y la automatización creen más empleos de los que eliminan a 2030 (WEF).</li>
+</ul>`,
+ qs:[
+  {q:"¿En qué año publicó Argentina sus recomendaciones para el uso de IA, según la materia?",o:["2019","2021","2023","2026"],a:2,e:"En 2023, con su normativa correspondiente."},
+  {q:"Resolver CAPTCHAs de Google es un ejemplo de…",o:["Usuarios ayudando a entrenar IA sin saberlo","Un sistema experto","Una red recurrente","Lógica difusa"],a:0,e:"Al identificar imágenes o textos, los usuarios etiquetan datos que sirven para entrenar modelos (aprendizaje supervisado)."},
+  {q:"¿Cuál de estos es un riesgo ético de la IA visto en clase?",o:["Sesgo en los datos de entrenamiento","Uso de Python","Tener muchos datos","Usar árboles de decisión"],a:0,e:"Si los datos traen prejuicios, el modelo los reproduce y amplifica."}
+ ]
+}
+];
+
+const answered = {};
+const $ = s => document.querySelector(s);
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function renderQ(q, key, n, onAnswer){
+  const d=document.createElement("div"); d.className="q";
+  d.innerHTML=`<div class="qt"><span class="num">${n}.</span>${esc(q.q)}</div>`;
+  const order=shuffle(q.o.map((t,i)=>i));
+  const btns=order.map(i=>{const b=document.createElement("button");b.className="opt";b.textContent=q.o[i];b.dataset.i=i;d.appendChild(b);return b});
+  const exp=document.createElement("div"); exp.className="exp"; d.appendChild(exp);
+  btns.forEach(b=>b.onclick=()=>{
+    const ok=+b.dataset.i===q.a;
+    btns.forEach(x=>{x.disabled=true;if(+x.dataset.i===q.a)x.classList.add("ok")});
+    if(!ok)b.classList.add("bad");
+    exp.innerHTML=`<b>${ok?"¡Correcto!":"Incorrecto."}</b> ${esc(q.e)}`; exp.classList.add("show");
+    onAnswer(key, ok);
+  });
+  return d;
+}
+
+function updateScore(){
+  const v=Object.values(answered), total=T.reduce((s,t)=>s+t.qs.length,0);
+  const ok=v.filter(Boolean).length;
+  $("#score").textContent=`Respondidas: ${v.length}/${total} · Correctas: ${ok}`;
+}
+
+function renderAll(){
+  for(const k in answered) delete answered[k];
+  const nav=$("#nav"), c=$("#content"); nav.innerHTML=""; c.innerHTML="";
+  T.forEach((t,i)=>{
+    nav.insertAdjacentHTML("beforeend",`<a href="#${t.id}"><span class="n">${i+1}</span>${t.title}</a>`);
+    const s=document.createElement("section"); s.id=t.id;
+    s.innerHTML=`<h2>${i+1}. ${t.title}</h2><p class="src">Fuente: ${t.src}</p><div class="resumen">${t.html}</div>`;
+    const qz=document.createElement("div"); qz.className="quiz"; qz.innerHTML=`<h3>Practicá (${t.qs.length} preguntas)</h3>`;
+    t.qs.forEach((q,j)=>qz.appendChild(renderQ(q,`${t.id}-${j}`,j+1,(k,ok)=>{answered[k]=ok;updateScore()})));
+    s.appendChild(qz); c.appendChild(s);
+  });
+  updateScore();
+}
+
+function startExam(){
+  const all=T.flatMap(t=>t.qs.map(q=>({...q,topic:t.title})));
+  const pick=shuffle(all).slice(0,20), res={};
+  const box=$("#examQs"); box.innerHTML=""; $("#examResult").innerHTML="";
+  pick.forEach((q,i)=>{
+    const el=renderQ(q,"ex"+i,i+1,(k,ok)=>{
+      res[k]=ok;
+      if(Object.keys(res).length===pick.length){
+        const n=Object.values(res).filter(Boolean).length, pct=Math.round(n*100/pick.length);
+        const fails=pick.filter((_,j)=>!res["ex"+j]).map(x=>x.topic);
+        const rep=[...new Set(fails)];
+        $("#examResult").innerHTML=`<div class="result">Resultado: ${n}/${pick.length} (${pct}%)${pct>=60?" · ¡Aprobado!":" · A repasar"}${rep.length?`<br><span style="font-weight:400;font-size:.95rem">Temas para repasar: ${rep.join(", ")}</span>`:""}</div>`;
+      }
+    });
+    el.insertAdjacentHTML("beforeend",`<div class="src" style="margin:8px 0 0">Tema: ${q.topic}</div>`);
+    box.appendChild(el);
+  });
+  $("#examen").classList.add("on"); $("#content").style.display="none";
+  window.scrollTo({top:0});
+}
+function closeExam(top=true){$("#examen").classList.remove("on");$("#content").style.display="";if(top)window.scrollTo({top:0})}
+
+$("#btnExam").onclick=startExam;
+$("#btnExamAgain").onclick=startExam;
+$("#btnExamClose").onclick=closeExam;
+$("#btnReset").onclick=()=>{closeExam();renderAll()};
+document.getElementById("nav").addEventListener("click",e=>{if(e.target.closest("a"))closeExam(false)});
+renderAll();
+</script>
+</body>
+</html>
