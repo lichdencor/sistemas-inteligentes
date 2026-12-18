@@ -499,6 +499,49 @@ const T = [
   {q:"Resolver CAPTCHAs de Google es un ejemplo de…",o:["Usuarios ayudando a entrenar IA sin saberlo","Un sistema experto","Una red recurrente","Lógica difusa"],a:0,e:"Al identificar imágenes o textos, los usuarios etiquetan datos que sirven para entrenar modelos (aprendizaje supervisado)."},
   {q:"¿Cuál de estos es un riesgo ético de la IA visto en clase?",o:["Sesgo en los datos de entrenamiento","Uso de Python","Tener muchos datos","Usar árboles de decisión"],a:0,e:"Si los datos traen prejuicios, el modelo los reproduce y amplifica."}
  ]
+},
+{
+ id:"tp", title:"Relación con el TP RockDove + Jev",
+ src:"docs/rockdove_jev.md · RockDove y Jev - V2 revisada.pptx",
+ html:`
+<div class="key"><b>En 30 segundos:</b> RockDove manda archivos por UDP agregando redundancia (Reed-Solomon) para que lleguen aunque se pierdan paquetes. La pregunta es <b>cuánta redundancia usar y si conviene pasar por un relay</b>. Antes lo decidía una <b>tabla de umbrales</b> (un sistema basado en reglas). En el TP lo decide <b>Jev</b>, que mira el estado de la red y responde con una <b>decisión tipada + una probabilidad</b>. Si Jev está seguro, se usa su decisión; si no, se vuelve a la tabla. Es el tema de la Parte 5 (razonamiento probabilístico y JEV) aplicado a un sistema real.</div>
+<h3>Qué tema de la materia aparece en cada parte del TP</h3>
+<table>
+<tr><th>Tema de la materia</th><th>Dónde aparece en el TP</th><th>Cómo decirlo</th></tr>
+<tr><td><b>JEV: Choice, Score, Noul</b> (Parte 5)</td><td>Las 3 preguntas que hace RockDove: <code>redundancy_band</code> (<b>Score</b>), <code>should_relay</code> (<b>Noul</b>), <code>relay_target</code> (<b>Choice</b>).</td><td>"Usamos los tres formatos base de JEV: una escala para la redundancia, un sí/no para saltar y una elección para el relay."</td></tr>
+<tr><td><b>Razonamiento probabilístico</b> (Parte 5)</td><td>Jev no dice "sí" o "no" a secas: dice "sí con 0,9". La tabla de umbrales trabaja con 1 o 0.</td><td>"Pasamos de lógica clásica (umbral fijo) a un grado de creencia continuo, como el ejemplo del sensor con 85 %."</td></tr>
+<tr><td><b>Inferencia causal</b> (Parte 5)</td><td>De las métricas del enlace (RTT, jitter, pérdida) se infiere el efecto: cuánta redundancia hará falta.</td><td>"Va de la causa (red mala) al efecto (hace falta más redundancia)."</td></tr>
+<tr><td><b>Sistemas basados en reglas vs. ML</b> (Parte 3 y PDF)</td><td>La tabla de presets (Rápido 10 %, Balanceado 25 %, Resiliente 50 %) es un sistema de reglas SI-ENTONCES. Jev es un modelo entrenado.</td><td>"Las reglas son interpretables pero rígidas; el modelo ve varias variables a la vez. El <i>confidence gate</i> combina los dos."</td></tr>
+<tr><td><b>LLMs, transformers y alucinaciones</b> (Partes 1 y 2)</td><td>Jev usa un modelo base tipo decoder (transformer), pero <b>no genera texto</b>: puntúa las opciones dadas y aplica softmax.</td><td>"No puede alucinar una opción que no existe porque solo elige entre las que le damos."</td></tr>
+<tr><td><b>Clasificación</b> y <b>regresión logística</b> (PDF)</td><td>Choice es clasificación multiclase (probabilidad por opción). Noul es como una clasificación binaria: devuelve una probabilidad entre 0 y 1.</td><td>"Noul funciona como una regresión logística: probabilidad de sí."</td></tr>
+<tr><td><b>Aprendizaje por refuerzo</b> (PDF)</td><td>Jev se entrena con <b>RLCD</b>: se premia que la probabilidad sea honesta (si dice 0,8, acierta ~80 %).</td><td>"Es aprendizaje por refuerzo, pero la recompensa es estar bien calibrado."</td></tr>
+<tr><td><b>KEV</b> (Parte 5, actividad 3)</td><td>Kev es la versión abierta "tipo Jev" (LoRA + pointer head sobre Qwen). La usamos para explicar el mecanismo interno.</td><td>"Similitud: mismo patrón de decisión. Diferencia: Kev es de pesos públicos y Jev es un servicio."</td></tr>
+<tr><td><b>Redes semánticas</b> (Parte 4, Quillian, Gephi)</td><td>El grafo en <b>Neo4j</b>: cada peer es un nodo y cada enlace medido una arista <code>CONNECTS_TO</code> con RTT, jitter y pérdida.</td><td>"Representamos el conocimiento de la red como un grafo de nodos y relaciones, igual que una red semántica."</td></tr>
+<tr><td><b>Dato vs. conocimiento</b> (Parte 4)</td><td>Una métrica suelta ("48 ms") es un dato. El <code>state</code> consolidado (peor enlace + relays posibles) ya es información con la que se decide.</td><td>"Jev no adivina: decide sobre datos medidos."</td></tr>
+<tr><td><b>Sistemas multiagente</b> (clase 6)</td><td>Peers autónomos A, B, C en un entorno compartido. B <b>coopera</b> como relay; el servidor central coordina con <b>protocolos</b> (acuerdos).</td><td>"Varios agentes que cooperan para que el archivo llegue, coordinados por el plano de control."</td></tr>
+<tr><td><b>Markov</b> (clase 6)</td><td>Jev decide con el <b>estado actual</b> de la red, no con todo el historial.</td><td>"Igual que en Markov, la decisión depende del estado presente." (Es una analogía: no hay matriz de transición en el TP.)</td></tr>
+<tr><td><b>Sistemas de tiempo real</b></td><td>Jev responde en 70–500 ms en una sola pasada; si falla o tarda, se cae a la tabla (tolerancia a fallos).</td><td>"Una decisión que llega tarde no sirve; por eso un modelo rápido y un plan B determinista."</td></tr>
+<tr><td><b>MLOps / evaluación</b> (PDF)</td><td>Se verificó que Jev decide y no es azar: la banda sube cuando la red empeora (lan 0,1 → wifi 1,4 → satélite 3,4) y es estable entre llamadas.</td><td>"Testeamos el modelo antes de confiar en él: correlación con la red y estabilidad."</td></tr>
+</table>
+<h3>Las 3 ideas que no pueden faltar al explicarlo</h3>
+<ol>
+<li><b>Decidir, no generar:</b> Jev compara opciones y da probabilidades. Por eso es rápido y no alucina.</li>
+<li><b>Incertidumbre explícita:</b> la probabilidad permite el <i>confidence gate</i>: si está seguro actúa, si no usa la regla conocida. La IA suma, nunca empeora el sistema.</li>
+<li><b>El conocimiento está en un grafo:</b> gracias al grafo de la red, Jev puede decidir saltar por B <b>antes</b> de que falle el camino directo (proactivo, no fallback).</li>
+</ol>
+<p><b>Lo que no tiene relación directa:</b> algoritmos genéticos y lógica difusa no se usaron en el TP.</p>`,
+ qs:[
+  {q:"En el TP, ¿qué formato base de JEV se usa para decidir si saltar por un relay?",o:["Choice","Score","Noul","Ninguno"],a:2,e:"should_relay es una pregunta de sí/no, y para eso está Noul: devuelve la probabilidad de 'sí'."},
+  {q:"¿Qué formato base se usa para elegir por cuál relay pasar (o ir directo)?",o:["Choice","Score","Noul","Bayes"],a:0,e:"relay_target elige una opción de un conjunto (direct o cada relay candidato): eso es Choice."},
+  {q:"La banda de redundancia (5 % a 50 %) se pide con…",o:["Noul","Choice","Score","Una regla SI-ENTONCES"],a:2,e:"Es una escala ordenada de niveles, que es justamente lo que mide Score."},
+  {q:"La tabla de presets Rápido/Balanceado/Resiliente que Jev complementa es un ejemplo de…",o:["Red neuronal","Sistema basado en reglas","Clustering","Algoritmo genético"],a:1,e:"Son umbrales fijos escritos a mano: SI la pérdida es tal, ENTONCES tal redundancia."},
+  {q:"¿Por qué Jev no puede 'alucinar' una opción inexistente?",o:["Porque no usa datos","Porque solo puntúa las opciones que le da el desarrollador y aplica softmax","Porque es un sistema de reglas","Porque responde siempre lo mismo"],a:1,e:"No genera texto libre: compara la pregunta con cada opción definida y reparte la probabilidad entre esas."},
+  {q:"¿Qué pasa si Jev responde con confianza baja?",o:["Se corta la transferencia","Se usa igual la respuesta de Jev","Se vuelve a la tabla determinista (confidence gate)","Se pregunta a un LLM"],a:2,e:"La IA es aditiva: si no está segura, manda la regla conocida. Así nunca empeora el sistema."},
+  {q:"El grafo de Neo4j (peers como nodos, enlaces como aristas) se relaciona con el tema de…",o:["Redes semánticas","Redes convolucionales","Cadenas de Markov","Lógica difusa"],a:0,e:"Como en Quillian, el conocimiento se guarda como nodos unidos por relaciones."},
+  {q:"RLCD, con que se entrena Jev, es un tipo de…",o:["Aprendizaje no supervisado","Aprendizaje por refuerzo que premia probabilidades bien calibradas","Prompt engineering","Fine tuning con texto técnico"],a:1,e:"Reinforcement Learning for Calibrated Decisions: si dice 0,8, debería acertar cerca del 80 % de las veces."},
+  {q:"Pasar de una tabla de umbrales (1 o 0) a una decisión con 'sí con 0,9' es pasar de…",o:["Lógica difusa a lógica clásica","Lógica clásica a razonamiento probabilístico","ML a reglas","Markov a Bayes"],a:1,e:"Es exactamente el salto de la Parte 5: de verdadero/falso a un grado de creencia continuo."},
+  {q:"¿Cómo se comprobó que Jev decide y no responde al azar?",o:["No se comprobó","La banda sube cuando la red empeora y es estable entre llamadas repetidas","Comparándolo con ChatGPT","Con un algoritmo genético"],a:1,e:"lan 0,1 → wifi 1,4 → satélite 3,4, y valores casi iguales al repetir: hay correlación y estabilidad."}
+ ]
 }
 ];
 
